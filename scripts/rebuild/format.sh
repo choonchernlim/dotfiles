@@ -195,8 +195,11 @@ start_ticker
 while IFS= read -r line || [ -n "$line" ]; do
   # Nix progress redraws with \r; keep what a terminal would finally show.
   line="${line##*$'\r'}"
+  # CSI colour codes first, then every other control character but tab, so an
+  # OSC sequence (title, hyperlink, clipboard) in a captured line - a skill
+  # name, say - never reaches the terminal.
   case "$line" in
-    *$'\e'*) line="$(printf '%s' "$line" | sed $'s/\e\\[[0-9;]*[A-Za-z]//g')" ;;
+    *[[:cntrl:]]*) line="$(printf '%s' "$line" | sed $'s/\e\\[[0-9;]*[A-Za-z]//g' | tr -d '\000-\010\013-\037\177')" ;;
   esac
   if [ -z "${line//[[:space:]]/}" ]; then continue; fi
 
@@ -488,6 +491,13 @@ while IFS= read -r line || [ -n "$line" ]; do
       ;;
     "zed-extensions: "*)
       row "🧩" zed "${line#zed-extensions: }"
+      drop
+      ;;
+    "skills-hub: "*)
+      # Every message is a warning and can carry several paths (a shadowed
+      # skill names both copies).
+      rest="${line#skills-hub: warning: }"
+      row "⚠" skills "${rest//"$HOME"/\~}"
       drop
       ;;
     "dev-root: "*)

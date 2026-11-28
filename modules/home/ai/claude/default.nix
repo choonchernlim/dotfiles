@@ -77,7 +77,7 @@ in
         ".claude/CLAUDE.md".source = mkOut "${aiDir}/AGENTS.md";
         # Claude reads personal skills from ~/.claude/skills only (no native
         # ~/.agents support), so this links at the hub (../default.nix), not at
-        # the repo. force: pre-nix entries here were symlinks, which
+        # a source. force: pre-nix entries here were symlinks, which
         # home-manager's backupFileExtension cannot move aside on its own.
         ".claude/skills" = {
           source = mkOut "${config.home.homeDirectory}/.agents/skills";

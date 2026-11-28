@@ -41,8 +41,8 @@
    🚚 devroot   moved ~/.claude/projects/-Users-tester-Documents-development-proj
    ⚠ devroot   both ~/.claude/projects/-Users-tester-Documents-development-app and ~/.claude/projects/-Users-tester-Developer-app exist - merge them by hand
    🔌 claude    playwright MCP registered
-   ❗ warning: ~/.agents/skills is empty - the skills checkout is missing.
-      ↑ unknown warning - investigate before committing
+   ⚠ skills    the skills checkout is missing - run 'rebuild' again (or ~/.dotfiles/sync-skills.sh) to clone it
+   ⚠ skills    skill review in ~/work-skills is shadowed by ~/.dotfiles-skills/skills/review
    ❌ error: builder for '/nix/store/dddddddddddddddddddddddddddddddd-boom.drv' failed with exit code 1
    · colored line the formatter must strip
    · progress 100%

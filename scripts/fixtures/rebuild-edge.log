@@ -70,8 +70,9 @@ dev-root: moved /Users/tester/.claude/projects/-Users-tester-Documents-developme
 dev-root: warning: both /Users/tester/.claude/projects/-Users-tester-Documents-development-app and /Users/tester/.claude/projects/-Users-tester-Developer-app exist - merge them by hand
 Activating claudePlaywrightMcp
 Added stdio MCP server playwright with command: /nix/store/1zm1xb652wk1kscxbcvbryq8y45b0gy5-nodejs-24.16.0/bin/npx @playwright/mcp@latest to user config
-Activating skillsHubCheck
-warning: ~/.agents/skills is empty - the skills checkout is missing.
+Activating skillsHub
+skills-hub: warning: the skills checkout is missing - run 'rebuild' again (or ~/.dotfiles/sync-skills.sh) to clone it
+skills-hub: warning: skill review in /Users/tester/work-skills is shadowed by /Users/tester/.dotfiles-skills/skills/review
 error: builder for '/nix/store/dddddddddddddddddddddddddddddddd-boom.drv' failed with exit code 1
 [1;32mcolored line the formatter must strip[0m
 progress 10%progress 100%

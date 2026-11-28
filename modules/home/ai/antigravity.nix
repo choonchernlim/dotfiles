@@ -60,7 +60,7 @@ in
       # The `reviewer` subagent named by AGENTS.md's pre-commit review.
       ".gemini/config/agents/reviewer.md".source = mkOut "${aiDir}/agents/antigravity/reviewer.md";
       # agy has no native ~/.agents support, so this links at the hub
-      # (./default.nix), not at the repo. force: agy's own config migration
+      # (./default.nix), not at a source. force: agy's own config migration
       # leaves a symlink here (into an old home-manager generation), which
       # home-manager's backupFileExtension cannot move aside on its own.
       ".gemini/config/skills" = {

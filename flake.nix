@@ -187,6 +187,99 @@
           done
           touch $out
         '';
+        # nix build .#checks.aarch64-darwin.skills-hub - runs the ~/.agents/skills hub
+        # script (modules/home/ai/skills-hub.nix) against a fixture HOME, since it
+        # deletes links by policy. @FIXTURE@ becomes the build dir at run time, since
+        # the extra dirs are baked into the script as absolute paths.
+        skills-hub =
+          let
+            hub = import ./modules/home/ai/skills-hub.nix { inherit lib; } [
+              "@FIXTURE@/extra/"
+              "@FIXTURE@/missing"
+            ];
+            script = pkgs.writeShellApplication { inherit (hub) name text; };
+          in
+          pkgs.runCommand "skills-hub-check" { } ''
+            set -euo pipefail
+            export HOME=$PWD/home
+            repo=$HOME/.dotfiles-skills/skills hub=$HOME/.agents/skills
+            fail() { echo "skills-hub: $*" >&2; exit 1; }
+            expect() {
+              got="$(ls -A "$hub" | tr '\n' ' ')"
+              [ "$got" = "$1 " ] || fail "hub holds '$got', expected '$1 '"
+            }
+            # A link must name the right target and resolve.
+            points() {
+              [ "$(readlink "$hub/$1")" = "$2" ] || fail "$1 -> $(readlink "$hub/$1"), expected $2"
+              [ -e "$hub/$1" ] || fail "$1 does not resolve"
+            }
+            sed "s|@FIXTURE@|$PWD|g" ${lib.getExe script} > hub.sh
+            chmod +x hub.sh
+
+            mkdir -p "$repo"/{a,b} extra/{A,b,c,notaskill} oldhub "$HOME/.agents"
+            touch "$repo"/{a,b}/SKILL.md extra/{A,b,c}/SKILL.md
+            ln -s "$PWD/oldhub" "$hub"
+
+            # Migration from a whole-dir link; first source wins, names compared
+            # case-insensitively; SKILL.md gates; a trailing slash is dropped.
+            ./hub.sh 2> err
+            [ -d "$hub" ] && [ ! -L "$hub" ] || fail "hub is not a real directory"
+            [ -z "$(ls -A oldhub)" ] || fail "wrote through the old hub link"
+            expect "a b c"
+            points a "$repo/a"; points b "$repo/b"; points c "$PWD/extra/c"
+            grep -q "skills-hub: warning: skill b in $PWD/extra is shadowed by $repo/b" err || fail "no shadow warning"
+            grep -q "skills-hub: warning: skill A in $PWD/extra is shadowed by $repo/a" err || fail "no case-clash warning"
+            grep -q "skills-hub: warning: skills dir $PWD/missing does not exist" err || fail "no missing-dir warning"
+
+            # An unchanged link is not rewritten; a wrong one is repointed.
+            before="$(ls -id "$hub/a")"
+            ln -sfn /wrong "$hub/b"
+            ./hub.sh 2> err
+            [ "$(ls -id "$hub/a")" = "$before" ] || fail "unchanged link a was rewritten"
+            points b "$repo/b"
+
+            # Prune undeclared (dot-named too) and deleted-skill links; keep real
+            # dirs, but report one that holds a SKILL.md.
+            ln -s /nonexistent "$hub/stray"
+            ln -s /nonexistent "$hub/.stray"
+            mkdir "$hub/.trash" "$hub/planted"
+            touch "$hub/planted/SKILL.md"
+            rm -rf extra/c
+            ./hub.sh 2> err
+            expect ".trash a b planted"
+            grep -q "skills-hub: warning: $hub/planted is an undeclared skill dir" err || fail "no undeclared-dir warning"
+            rm -r "$hub/planted"
+
+            # A real dir under a skill name is left alone, with a warning.
+            rm "$hub/a"
+            mkdir "$hub/a"
+            ./hub.sh 2> err
+            [ -d "$hub/a" ] && [ ! -L "$hub/a" ] || fail "real dir a was replaced"
+            grep -q "skills-hub: warning: $hub/a exists and is not a link" err || fail "no real-dir warning"
+            rmdir "$hub/a"
+
+            # A missing skills checkout warns, and the extra dir takes over a and b.
+            rm -rf "$HOME/.dotfiles-skills"
+            ./hub.sh 2> err
+            grep -q "skills-hub: warning: the skills checkout is missing" err || fail "no missing-checkout warning"
+            expect ".trash A b"
+            points A "$PWD/extra/A"; points b "$PWD/extra/b"
+
+            # A link named in another case than the winner survives, on both
+            # case-sensitive (pruned and relinked) and case-insensitive volumes.
+            rm "$hub/A"
+            ln -s "$PWD/extra/A" "$hub/a"
+            ./hub.sh 2> err
+            points A "$PWD/extra/A"
+            [ "$(ls -A "$hub" | wc -l)" -eq 3 ] || fail "hub holds $(ls -A "$hub" | tr '\n' ' ')"
+
+            # A file at the hub path warns and exits 0 instead of aborting activation.
+            rm -rf "$hub"
+            touch "$hub"
+            ./hub.sh 2> err
+            grep -q "skills-hub: warning: $hub is a file" err || fail "no hub-file warning"
+            touch $out
+          '';
         # Builds `rebuild` itself, so its build-time shellcheck gates `nix flake check`.
         inherit (rebuildPkgs) rebuild;
         # Claude Code and Codex must run the same hooks (both call scripts/format-hook.sh);

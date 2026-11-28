@@ -2,10 +2,11 @@
 # Clones or updates the skills repo and points ~/.dotfiles-skills at it.
 # Called by rebuild.sh and bootstrap.sh before the switch; safe to run by hand.
 #
-# Skills live in their own repo, checked out beside this one and served live as
-# the ~/.agents/skills hub (modules/home/ai/default.nix). This runs here, in the
-# user's shell, rather than in nix activation: the repo is cloned over whatever
-# auth this machine uses for git, and the hermetic activation PATH has no ssh.
+# Skills live in their own repo, checked out beside this one; each of its skills
+# is linked live into the ~/.agents/skills hub (modules/home/ai/skills-hub.nix).
+# This runs here, in the user's shell, rather than in nix activation: the repo
+# is cloned over whatever auth this machine uses for git, and the hermetic
+# activation PATH has no ssh.
 #
 #   SKILLS_REPO  - clone URL; defaults to this repo's origin with the last path
 #                  segment swapped for skills.git, so the protocol that fetched
@@ -26,8 +27,7 @@ if [ ! -d "$SKILLS_DIR/.git" ]; then
     url="${origin%/*}/skills.git"
   fi
   echo ">> cloning skills repo: $url -> $SKILLS_DIR" >&2
-  # No fallback: without the checkout the ~/.agents/skills hub dangles and every
-  # agent silently loses its skills.
+  # No fallback: without the checkout every agent loses the repo's skills.
   if ! git clone "$url" "$SKILLS_DIR"; then
     echo "error: cloning the skills repo failed - fix access/network, or set SKILLS_REPO" >&2
     exit 1
@@ -44,6 +44,6 @@ else
   fi
 fi
 
-# The home modules resolve the hub through this link, the same way they resolve
+# The hub's links point through this link, the same way the home modules resolve
 # everything else through ~/.dotfiles.
 ln -sfn "$SKILLS_DIR" ~/.dotfiles-skills

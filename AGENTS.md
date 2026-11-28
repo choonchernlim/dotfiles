@@ -24,7 +24,7 @@ Personal Mac config (nix-darwin + home-manager); the single source of truth for 
 | Modules | `modules/darwin/`, `modules/home/`, `modules/home/ai/` | one feature per file; one self-contained unit per agent; `modules/home/lib/reconcile.nix` defines `mkReconcile` |
 | Live-symlinked config | `home/` | Neovim, WezTerm, herdr, VS Code, Zed, Biome, AI config; edits apply immediately, no rebuild |
 | Shared agent policy | `home/ai/AGENTS.md` | symlinked to every agent's canonical path |
-| Skills hub | the [skills repo](https://github.com/choonchernlim/skills) | checked out beside this one, linked as ~/.agents/skills; `sync-skills.sh` syncs it; author skills there, never here |
+| Skills hub | the [skills repo](https://github.com/choonchernlim/skills), plus per-host `dotfiles.skills.extraDirs` | the repo is checked out beside this one and synced by `sync-skills.sh`; `modules/home/ai/skills-hub.nix` links every source's skills into ~/.agents/skills; author shared skills in the repo, never here |
 | Docs | `docs/architecture.md`, `docs/gotchas.md`, `docs/implementation_guardrails.md` | layout (only when changing modules); surprises; change workflow; invariant rationale |
 
 Rebuild only for package lists, system defaults, or shell config in `.nix` files; everything under `home/` and the skills checkout is live.
@@ -43,6 +43,9 @@ nix flake check --impure --no-build
 
 # Shellcheck every mkReconcile script on every profile (only checked when built)
 nix build --impure --no-link .#checks.aarch64-darwin.activation
+
+# Run the ~/.agents/skills hub script against a fixture HOME (link, shadow, prune)
+nix build --impure --no-link .#checks.aarch64-darwin.skills-hub
 
 # Replay captured rebuild streams through the summary formatter (the only way to verify it);
 # `nix flake check` also builds `rebuild` itself, which shellchecks it
@@ -68,9 +71,9 @@ CI (`.github/workflows/check.yml`) runs these checks on every push to `main` and
 - **Never run `rebuild.sh` / `darwin-rebuild` yourself.** Stop at the static checks above and hand the user a checklist to verify after they rebuild.
 - **All activation shell goes through `mkReconcile`** - never a raw string in `home.activation`.
 - **Never add `brew uninstall` loops to activation scripts** - `cleanup = "zap"` already removes undeclared packages; `modules/darwin/homebrew/` is the source of truth.
-- **The skills hub is the only skills link.** Never add a per-agent skills link for Codex, Copilot, or OpenCode, point one at the repo path, or link per-file inside an agent's skills dir. Its target is a live git checkout, never a store path.
+- **The skills hub ~/.agents/skills is the only place skills are linked.** Never add a skills link under ~/.codex, ~/.copilot, or ~/.config/opencode, point an agent's skills dir at a source instead of the hub, or link per-skill inside an agent's own skills dir; only the hub holds per-skill links. The `skillsHub` reconcile owns them, and they point into live (out-of-store) directories, never the store. Add a source through `dotfiles.skills.extraDirs`, never by hand.
 - **The Claude model is owned by `home/ai/settings/claude.json`.** Never export `ANTHROPIC_MODEL` from nix - the env var silently overrides the settings key. A per-host model goes in `dotfiles.claude.model` (a `--model` flag on the `claude` alias), never in the shared settings file.
-- **This repo is the single source of truth for AI-agent configuration** (plugins, extensions, MCP servers, skill wiring; skill *content* lives in the skills repo). Reconciles remove undeclared content each rebuild, so agent-CLI installs are reverted.
+- **This repo is the single source of truth for AI-agent configuration** (plugins, extensions, MCP servers, skill wiring; skill *content* lives in the skills repo or a host's `extraDirs`). Reconciles remove undeclared content each rebuild, so agent-CLI installs are reverted.
 - **VS Code extensions are reconciled from `dotfiles.vscode.extensions`** (`modules/home/vscode.nix`); an extension installed from the VS Code UI is removed on the next rebuild.
 - **Zed extensions are reconciled from `auto_install_extensions`** in `home/zed/settings.json` (`modules/home/zed.nix`); one installed from Zed's UI is removed on the next rebuild unless it is added there.
 - Never commit `.no-mistakes/` validation evidence - it is gitignored.

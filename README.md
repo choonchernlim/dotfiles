@@ -108,7 +108,21 @@ Only run `rebuild` when changing a package list, system default, or `.nix` confi
 
 `rebuild` prints a short grouped summary. The complete raw output of every run is kept in `~/.cache/dotfiles/` (newest 10), and a failure prints its last lines and the log path. See [Rebuild Output](docs/architecture.md#rebuild-output).
 
-Agent skills live in the separate [skills repo](https://github.com/choonchernlim/skills). `rebuild` clones it beside this checkout, or pulls its latest commit, and serves it live as `~/.agents/skills`. Edit and commit skills there.
+Agent skills live in the separate [skills repo](https://github.com/choonchernlim/skills). `rebuild` clones it beside this checkout, or pulls its latest commit, and links each of its skills live into `~/.agents/skills`. Edit and commit skills there.
+
+To add skills from another directory on one host, list it in that host's profile. Each subdirectory with a `SKILL.md` is linked next to the skills repo's skills after the next `rebuild`:
+
+```nix
+# hosts/<host>.nix: `home` as a function module, so the path follows the user's home
+home =
+  { config, ... }:
+  {
+    imports = [ ... ];
+    dotfiles.skills.extraDirs = [ "${config.home.homeDirectory}/Developer/skills-atdj" ];
+  };
+```
+
+`hosts/work-atdj.nix` is a working example.
 
 The [rebuild safety rules](docs/gotchas.md) cover profile checks, repository
 synchronization (a conflicting pull is saved to a `rebuild-backup/*` branch and

@@ -54,8 +54,8 @@ echo "==> Step 2: symlink this repo to ~/.dotfiles"
 ln -sfn "$DIR" ~/.dotfiles
 
 echo "==> Step 3: clone the skills repo and symlink it to ~/.dotfiles-skills"
-# The ~/.agents/skills hub resolves through ~/.dotfiles-skills, so the checkout has
-# to exist before the first switch or every agent starts with no skills.
+# The ~/.agents/skills hub links the repo's skills through ~/.dotfiles-skills, so
+# the checkout has to exist before the first switch or no agent gets them.
 "$DIR/sync-skills.sh"
 
 echo "==> Step 4: first darwin-rebuild switch (pinned by flake.lock)"

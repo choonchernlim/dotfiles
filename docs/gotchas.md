@@ -41,17 +41,41 @@ layout. Never add another Codex, Copilot, or OpenCode skills link because it
 would list each skill twice.
 
 Skills are authored in the separate skills repo, which `sync-skills.sh` checks
-out beside this one. The hub links into that checkout, so skill edits and new
-skill directories are live without rebuilding. `rebuild` pulls the checkout only
-when it is on `main`, so a skill developed on a branch is left alone. A conflicting
-pull is recovered the same way as the dotfiles pull: backup branch, then reset to upstream.
+out beside this one. `rebuild` pulls the checkout only when it is on `main`, so
+a skill developed on a branch is left alone. A conflicting pull is recovered the
+same way as the dotfiles pull: backup branch, then reset to upstream.
 
-**An empty `~/.agents/skills` means the skills checkout is missing.**
-home-manager links the hub without checking its target. A switch that bypassed
-`sync-skills.sh` leaves every agent without skills, and the `skillsHubCheck`
-activation prints a warning. Run `rebuild` again. This happens once on each
-machine whose `rebuild` pulled the skills-repo change, because that run was
-still executing the previous `rebuild.sh`.
+Codex owns `~/.codex/skills/.system/`; Nix leaves that directory alone. If
+Copilot stops following the hub, its fallback belongs in
+`modules/home/ai/copilot.nix`.
+
+**A new skill directory needs a `rebuild`; a skill edit or deletion does not.**
+The hub is a real directory of links into live directories, so edits apply at
+once, but a new skill has no link until the `skillsHub` reconcile runs. A
+deleted skill disappears at once because its link dangles, and the next
+`rebuild` prunes the link. The reconcile also prunes
+any link it did not declare, including one made by hand. Add other skill
+directories through `dotfiles.skills.extraDirs` in the host profile instead,
+and list only directories you trust: every skill in them becomes instructions
+for all agents. A real skill directory placed in the hub is never deleted, but
+`rebuild` warns about it on every run.
+
+**A skill name in two sources is served from the first one.**
+The skills repo wins, then `extraDirs` in order, and `rebuild` prints a
+`shadowed by` warning for every losing copy. Delete a skill at its source, not
+from inside an agent: an agent that removes only the hub link gets it back on
+the next `rebuild`, and one that deletes through the link removes the source.
+
+**Missing skills-repo skills mean the skills checkout is missing.**
+A switch that bypassed `sync-skills.sh` leaves every agent without the skills
+repo's skills, and the `skillsHub` activation prints a warning. Run `rebuild`
+again. A missing `extraDirs` entry is skipped with its own warning.
+
+**Rolling back past the per-skill hub leaves `~/.agents/skills.hm-bak`.**
+Generations before it declared `~/.agents/skills` as one link, so home-manager
+moves the real hub directory aside to `skills.hm-bak` before linking. It holds
+only agents' runtime state (`.trash/`, `synced/`) and any undeclared skill dirs.
+Delete it after rolling forward again.
 
 **`rebuild` runs the logic from the tree as it was before the pull.**
 The `rebuild.sh` shim builds `scripts/rebuild/` with `nix run` first, then the
@@ -59,10 +83,6 @@ command pulls the repo. A change to the rebuild logic itself therefore takes
 effect on the run after the one that pulled it; `darwin-rebuild` still evaluates
 the post-pull flake. A new file under `scripts/rebuild/` must be `git add`ed
 before it is visible to `nix run`.
-
-Codex owns
-`~/.codex/skills/.system/`; Nix leaves that directory alone. If Copilot stops
-following the hub, its fallback belongs in `modules/home/ai/copilot.nix`.
 
 **home-manager never removes a managed symlink whose path becomes a directory.**
 Link cleanup skips an old path when that relative path still exists, including

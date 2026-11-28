@@ -62,8 +62,11 @@ modules/
                          reviewr in repo workspaces its own auto-open misses)
   home/gcloud.nix      - feature: gcloud shell wiring, config, components (+ gcloudSetup)
   home/ai/             - feature (directory): AI agent config, one self-contained unit per agent
-      default.nix      - umbrella imports, the ~/.agents/skills hub link, and the shared
-                         rationale (playwrightMcp, absolute paths)
+      default.nix      - umbrella imports, the per-host dotfiles.skills.extraDirs option, the
+                         skillsHub activation, and the shared rationale (playwrightMcp,
+                         absolute paths)
+      skills-hub.nix   - the ~/.agents/skills hub script (per-skill links, first source wins,
+                         prune undeclared links); also run by the skills-hub flake check
       claude/          - default.nix (symlinks, MCP, reconcile, per-host dotfiles.claude.model
                          option for the `claude` alias's --model) + langfuse.nix (TEMPORARY
                          CC_LANGFUSE_TAGS patch); declared plugins install via claudePlugins
@@ -151,20 +154,26 @@ checked out beside this one. `sync-skills.sh` clones it when missing, pulls it
 when it is on `main`, and points `~/.dotfiles-skills` at it. `rebuild.sh` and
 `bootstrap.sh` run it before every switch.
 
-`modules/home/ai/default.nix` exposes `~/.dotfiles-skills/skills` once as
-`~/.agents/skills`. Codex, Copilot, and OpenCode discover that hub natively.
-Claude Code (`~/.claude/skills`) and Antigravity (`~/.gemini/config/skills`)
-receive their own directory links to the hub.
+`modules/home/ai/skills-hub.nix` builds `~/.agents/skills` as a real directory.
+Its `skillsHub` reconcile links each skill (a subdirectory with a `SKILL.md`)
+from `~/.dotfiles-skills/skills` first, then from each host's
+`dotfiles.skills.extraDirs` in order. Codex, Copilot, and OpenCode discover that
+hub natively. Claude Code (`~/.claude/skills`) and Antigravity
+(`~/.gemini/config/skills`) receive their own directory links to the hub.
 
 | Choice | Reason |
 | --- | --- |
-| Live checkout, not a flake input | Agents write `.trash/` and `synced/` through the hub, and a store path is read-only. Skill edits also stay live. |
+| Live directories, not a flake input | Skill edits stay live without a rebuild. |
+| Per-skill links in a real directory | Several sources can share one hub. Agents' runtime state (`.trash/`, `synced/`, `.system/`) lands in the hub directory, outside any checkout. |
+| First source wins a name, with a warning | No agent sees one skill name twice; the skills repo always beats an extra dir. |
+| Prune undeclared links, keep real directories | A skill removed at its source, or a dropped extra dir, leaves no stale entry; agent runtime state is never touched. |
 | Sync in the scripts, not in activation | The hermetic activation PATH has no ssh, and the clone reuses the auth that fetched this repo. |
 | Clone URL derived from this repo's origin | The protocol that fetched the dotfiles fetches the skills. `SKILLS_REPO` overrides it. |
 
-A skill edit or a new skill directory is live without a rebuild. Nix never
-touches `~/.codex/skills`, where Codex writes bundled system skills. Per-agent
-settings live under `home/ai/settings/`.
+A skill edit is live without a rebuild; a new or deleted skill directory is
+covered in [the gotchas](gotchas.md). Nix never touches `~/.codex/skills`, where
+Codex writes bundled system skills. Per-agent settings live under
+`home/ai/settings/`.
 
 The pre-commit review in `AGENTS.md` delegates its review passes to a
 `reviewer` subagent. Each agent gets its own definition under
@@ -311,6 +320,7 @@ nix build --impure .#checks.aarch64-darwin.pre-commit # lint gate (statix + dead
 nix build --impure .#checks.aarch64-darwin.rebuild-format # golden test for the rebuild summary
 nix flake check --impure --no-build                   # + evaluates every host profile
 nix build --impure .#checks.aarch64-darwin.activation # shellchecks every mkReconcile script
+nix build --impure .#checks.aarch64-darwin.skills-hub # runs the skills hub script on a fixture HOME
 scripts/check-warnings.sh                             # no new evaluation warnings on any profile
 direnv allow && direnv exec . true                    # install .git/hooks/pre-commit by hand
 ```
