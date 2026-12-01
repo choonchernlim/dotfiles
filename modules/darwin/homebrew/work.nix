@@ -34,6 +34,7 @@
       "minikube"
       "ollama"
       "pipx"
+      "xcodegen"
     ];
     # copilot-cli, tflint, zed are cask-only in Homebrew 6.
     casks = [

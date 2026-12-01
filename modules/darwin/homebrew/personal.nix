@@ -38,6 +38,7 @@
       "minikube"
       "ollama"
       "pipx"
+      "xcodegen"
       "yt-dlp"
     ];
     casks = [
