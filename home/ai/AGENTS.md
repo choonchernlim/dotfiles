@@ -10,6 +10,7 @@
   - Exception: in a `worktree-vN` branch that grill-me created for a plan I approved, commit each verified step without asking. Never push that branch itself.
   - Running `/merge-worktree`, whether I start it or an agent does, approves that run's one merge commit, its push to the target the packet names, and the worktree's removal, red flags included; a later run needs a new approval.
   - `/review-feature` may make its merge commits locally before gate ③. Approving its fixes at gate ③ approves that one fixes commit and the push of that feature branch to its same-named upstream, merges included, and nothing else; a later run needs a new approval.
+  - Running `/release-feature` when I start it approves opening and reusing my own pull requests along its chain, approving them as me, their auto-complete, and each sync merge and fix commit pushed to the feature branch after the project's checks pass, and nothing else; the run ends at its first stuck reason, and a later run needs a new approval.
 - Update a shared branch by merging its parent into it; rebase only local worktree branches, never a pushed one.
 - Never add your own agent name as a co-author in commit messages.
 - Never manually modify CHANGELOG.md or other files marked as auto-generated.
