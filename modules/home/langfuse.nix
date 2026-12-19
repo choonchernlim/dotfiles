@@ -1,6 +1,6 @@
 # Langfuse feature module: local observability stack via Docker Compose, driven
 # by the langfuse-up/-down/-status/-logs shell functions. Selected by the work
-# host only. Colima autostarts at login (colima.nix) and the services are
+# and personal hosts. Colima autostarts at login (colima.nix) and the services are
 # `restart: always`, so langfuse-up is needed once on a fresh host.
 {
   config,

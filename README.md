@@ -40,7 +40,7 @@ Every profile shares a common base: macOS defaults, Homebrew, zsh, git settings,
 | Profile     | Adds beyond the common base               |
 |-------------|-------------------------------------------|
 | `work`      | mise, Zed, herdr plugins (reviewr in every repo workspace, `.worktreeinclude` copy for new worktrees), `herdr-worktree-clean`, gitea, Langfuse, Zscaler cert trust |
-| `personal`  | mise, Zed, herdr plugins and `herdr-worktree-clean` (same as `work`), Claude on Opus via `dotfiles.claude.model` (shared default: opusplan) |
+| `personal`  | mise, Zed, herdr plugins and `herdr-worktree-clean` (same as `work`), Langfuse, Claude on Opus via `dotfiles.claude.model` (shared default: opusplan) |
 | `work-atdj` | gitea, Zscaler cert trust (no mise)       |
 
 See [docs/architecture.md](docs/architecture.md) for the full per-host module breakdown.
@@ -77,11 +77,12 @@ later changes. In a new terminal, direnv requests one `direnv allow` after
 the first `cd` into the repository. This protects the hook's Nix store
 closure from garbage collection.
 
-On a fresh work host, create the local service containers once:
+On a fresh host, create the local service containers once. Gitea is on `work`
+and `work-atdj`; Langfuse is on `work` and `personal`:
 
 ```sh
-gitea-up
-langfuse-up
+gitea-up      # work, work-atdj
+langfuse-up   # work, personal
 ```
 
 ### Verification
