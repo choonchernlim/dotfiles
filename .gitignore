@@ -1,7 +1,8 @@
 # herdr writes runtime state beside its config (logs, sockets, session
-# snapshots, release-notes cache, plugin lock); only config.toml is authored
+# snapshots, release-notes cache, plugin lock); only config.toml and sounds/ are authored
 home/.config/herdr/*
 !home/.config/herdr/config.toml
+!home/.config/herdr/sounds/
 
 # macOS + nix build noise
 .DS_Store

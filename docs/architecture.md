@@ -199,9 +199,11 @@ every host resolves the same path; the `hook-paths` flake check fails if a
 so `antigravitySettings` merges in only the `herdr` group from
 `settings/antigravity-hooks.json`, which the `hook-paths` check also covers.
 The scripts exit early outside a herdr pane.
-Only `home/.config/herdr/config.toml` is tracked; `.gitignore` allowlists it and
-ignores the rest of herdr's runtime state. That config turns on in-herdr toasts
-(popups are off by default), binds `prefix+a` / `prefix+shift+a` to cycle
+Only `home/.config/herdr/config.toml` and `home/.config/herdr/sounds/` are
+tracked; `.gitignore` allowlists them and ignores the rest of herdr's runtime
+state. That config turns on in-herdr toasts (popups are off by default), plays
+`sounds/done.mp3` when an agent finishes and `sounds/request.mp3` when one needs
+input, binds `prefix+a` / `prefix+shift+a` to cycle
 agents, which herdr leaves unset, and binds `prefix+shift+v` to toggle the
 reviewr pane (`prefix+shift+r` is herdr's default `reload_config`).
 

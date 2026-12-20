@@ -26,3 +26,8 @@ agent_panel_sort = "priority"
 
 [ui.toast]
 delivery = "herdr"
+
+# Distinct sounds, so a finished agent is not mistaken for one waiting on input.
+[ui.sound]
+done_path = "sounds/done.mp3"        # fanfare: finished
+request_path = "sounds/request.mp3"  # doorbell: needs input

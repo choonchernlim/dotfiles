@@ -224,6 +224,15 @@ action once. It always splits right and ignores reviewr's `toggle_placement`,
 those. `herdr plugin log list --plugin dotfiles.reviewr-autoopen` shows what it
 opened.
 
+**herdr's "done" sound can play while a Claude background shell still runs.**
+herdr reads Claude's state from the screen, and its rules count background
+agents and MCP tasks as working but not background shells, so a turn that ends
+with a shell running looks finished. A local
+`~/.config/herdr/agent-detection/claude.toml` could change that, but it shadows
+herdr's updated rules, and a session that leaves a dev server running would never
+count as finished. When a sound looks wrong, run `herdr agent explain <pane_id>`
+to see which rule matched.
+
 **Re-running `herdr integration install` breaks the committed hooks.**
 It rewrites `settings/claude.json`, `settings/copilot.json`, and `settings/codex-hooks.json` with a single-quoted
 `'~/...'` path, which bash never expands (exit 127, so the hook silently never
