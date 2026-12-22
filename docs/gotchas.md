@@ -25,6 +25,16 @@ explicit profile aborts unless `--force` is present because zap can remove
 host-specific packages. The first `bootstrap.sh` call therefore requires a
 profile argument.
 
+**Determinate Nix can take over `/etc/zshrc`.**
+After a macOS update resets `/etc/zshrc`, a file holding only the Determinate
+`# Nix ... # End Nix` hook can end up where the nix-darwin symlink was.
+`modules/darwin/system.nix` lists that file's hash in `knownSha256Hashes`, so
+activation moves it to `/etc/zshrc.before-nix-darwin` and restores the symlink.
+That move replaces the Apple original kept under that name, so the nix-darwin
+uninstaller would restore only the hook. If `rebuild` aborts with "Unexpected
+files in /etc" on `/etc/zshrc` again, check that the file holds nothing but
+that hook. Then add its `shasum -a 256 /etc/zshrc` to `knownSha256Hashes`.
+
 **The Claude `reviewer` subagent's model can be silently overridden.**
 `model: opus` in `home/ai/agents/claude/reviewer.md` beats the
 `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` that `home/ai/settings/claude.json` sets,

@@ -65,4 +65,13 @@
     enableBashCompletion = false;
     promptInit = "";
   };
+
+  # After a macOS update resets /etc/zshrc, Determinate Nix can leave a file
+  # holding only its "# Nix ... # End Nix" daemon hook where the nix-darwin
+  # symlink was, and activation aborts on the unrecognized file. The hook is
+  # redundant (the nix-darwin /etc/zshenv already sets the nix PATH), so let
+  # activation move that exact content aside and restore the symlink.
+  environment.etc."zshrc".knownSha256Hashes = [
+    "6757a6969501994e2bf161ffa39a934f27f85664c901cdc0c4fcd8b2be7dba23"
+  ];
 }
